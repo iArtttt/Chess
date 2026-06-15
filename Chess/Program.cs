@@ -7,23 +7,6 @@ internal class Program
     {
         Console.OutputEncoding = Encoding.Unicode;
         Console.CursorVisible = false;
-        //int x = Console.LargestWindowHeight;
-        //int y = Console.LargestWindowWidth;
-        ////Console.WindowHeight = 30;
-        ////Console.WindowWidth = 30;
-        //Console.SetWindowSize(20, 20);
-        //int curs = Console.CursorSize;
-
-        //Console.ReadLine();
-        //Console.CursorSize = 25;
-        //Console.Write("Press");
-        //Console.ReadLine();
-        //Console.ReadKey(true);
-        //Console.SetBufferSize(y,x);
-        //Console.SetWindowPosition(10,10);
-        //board.PrintBoard();
-        //board.PrintPieces();
-
         #region COLORS
 
         //Console.Write("\x1b[38;2;50;250;150m");
@@ -48,15 +31,6 @@ internal class Program
 
         ChessGame game = new ChessGame();
         game.StartGame();
-
-        //ChessBoard board = new ChessBoard();
-        //board.Print();
-        //Console.ReadKey(true);
-        //board.Move();
-        //board.Print();
-
-        //board.PrintBoard();
-        //board.PrintPieces();
 
         Console.SetCursorPosition(0, 10);
         

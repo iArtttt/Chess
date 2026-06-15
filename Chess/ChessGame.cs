@@ -27,13 +27,13 @@ namespace Chess
             bool isEnd = false;
             ConsoleKey key = ConsoleKey.None;
             Board.Print();
-            Update();
 
-            //PrintTurn();
+
             WriteOnPosition(3, 20, _whiteToMove ? "White turn" : "Black turn");
 
             do
             {
+                Update();
                 key = Console.ReadKey(true).Key;
 
                 if (key == ConsoleKey.Escape)
@@ -42,96 +42,45 @@ namespace Chess
                     break;
                 }
                 MoveCursor(key);
-                Update();
                 isEnd = GameIsFinished();
 
             } while (!isEnd);
             
         }
 
-        private void PrintTurn()
-        {
-            Console.SetCursorPosition(20, 3);
-            string whosTurn = _whiteToMove ? "White turn" : "Black turn";
-            Console.Write(whosTurn);
-        }
-
         private bool GameIsFinished()
         {
-            //if (Board.BlackKing.IsUnderAttak || Board.WightKing.IsUnderAttak) return true; 
-            return false;
+            bool isEnd = false;
+
+            if (IsCheckmate())
+            {
+                isEnd = true;
+                string wictoryMessage = (!_whiteToMove ? "White" : "Black") + " WIN!!!"; 
+                Writer.WriteOnPosition(6, 20, wictoryMessage);
+            }
+            else if (IsStalemate())
+            {
+                isEnd = true;
+                Writer.WriteOnPosition(6, 20, "Drow");
+            }
+
+            return isEnd;
         }
-
-        //private void Update()
-        //{
-        //    if (ToMove == (-1, -1))
-        //    {
-        //        Update(PrevCursorPosition.Line ,PrevCursorPosition.Collum);
-        //        Update(CursorPosition.Line, CursorPosition.Collum, "\x1b[48;2;23;153;25m", "\x1b[48;2;30;100;30m");
-        //    }
-        //    else
-        //    {
-        //        Update(PrevCursorPosition.Line, PrevCursorPosition.Collum);
-        //        Update(CursorPosition.Line, CursorPosition.Collum, "\x1b[48;2;23;153;25m", "\x1b[48;2;30;100;30m");
-
-        //        Console.SetCursorPosition(0, 10);
-        //        Console.Write("Else");
-        //    }
-        //}
-
         private void Update()
         {
             if (ToMove == (-1, -1))
             {
-                BoardUpdate(PrevCursorPosition.Line, PrevCursorPosition.Collum);
-                BoardUpdate(CursorPosition.Line, CursorPosition.Collum, ConsoleColor.Cyan, ConsoleColor.DarkCyan);
+                Board.BoardUpdate(PrevCursorPosition, PrintAbleMoves);
+                Board.BoardUpdate(CursorPosition, ConsoleColor.Cyan, ConsoleColor.DarkCyan, PrintAbleMoves);
             }
             else
             {
-                BoardUpdate(PrevCursorPosition.Line, PrevCursorPosition.Collum);
-                PrintAbleMoves(ToMove.Line, ToMove.Collum);
-                BoardUpdate(CursorPosition.Line, CursorPosition.Collum, ConsoleColor.Cyan, ConsoleColor.DarkCyan);
+                Board.BoardUpdate(PrevCursorPosition, PrintAbleMoves);
+                PrintAbleMoves(ToMove);
+                Board.BoardUpdate(CursorPosition, ConsoleColor.Cyan, ConsoleColor.DarkCyan, PrintAbleMoves);
             }
         }
-        //private void Update(int line, int collum, string light = "\x1b[48;2;100;100;100m", string dark = "\x1b[48;2;0;0;0m")
-        //{
-        //    Console.SetCursorPosition(collum * 2, line);
-        //    if ((line + collum) % 2 == 0)
-        //        Console.Write(light);
-        //    else
-        //        Console.Write(dark);
-
-        //    Console.Write(Board[line, collum] != null
-        //        ? Board[line, collum] + " "
-        //        : "  ");
-        //    Console.Write("\x1b[0m");
-        //}
-        private void BoardUpdate(int line, int collum)
-            => BoardUpdate(line, collum, ConsoleColor.White, ConsoleColor.Black, true);
-        private void BoardUpdate(int line, int collum, ConsoleColor light, ConsoleColor dark, bool toClear = false)
-        {
-            if (toClear)
-            {
-                light = ConsoleColor.White;
-                dark = ConsoleColor.Black;
-            }
-
-            Console.SetCursorPosition(collum * 2, line);
-
-            Console.BackgroundColor = (line + collum) % 2 == 0 ? light : dark;
-
-            if (Board[line, collum] != null)
-            {
-                Console.Write($"{Board[line, collum]} ");
-                PrintAbleMoves(line, collum, toClear);
-            }
-            else
-                Console.Write("  ");
-
-
-            Console.ResetColor();
-        }
-
+        private void PrintAbleMoves((int Line, int Collum) position, bool toClear = false) => PrintAbleMoves(position.Line, position.Collum, toClear);
         private void PrintAbleMoves(int line, int collum, bool toClear = false)
         {
             var piece = Board[line, collum];
@@ -151,7 +100,7 @@ namespace Chess
                         lineToCheck = i * step + line;
                         if (IsInBoard(lineToCheck, collum) && Board[lineToCheck, collum] == null)
                         {
-                            BoardUpdate(lineToCheck, collum, ConsoleColor.Yellow, ConsoleColor.DarkYellow, toClear);
+                            Board.BoardUpdate(lineToCheck, collum, ConsoleColor.Yellow, ConsoleColor.DarkYellow, PrintAbleMoves, toClear);
                             if (_movementsToFeel) AbleMovements.Add((lineToCheck, collum));
                         }
                         else
@@ -163,7 +112,7 @@ namespace Chess
 
                     if (IsInBoard(line + step, collum) && Board[line + step, collum] == null)
                     {
-                        BoardUpdate(line + step, collum, ConsoleColor.Yellow, ConsoleColor.DarkYellow, toClear);
+                        Board.BoardUpdate(line + step, collum, ConsoleColor.Yellow, ConsoleColor.DarkYellow, PrintAbleMoves, toClear);
                         if (_movementsToFeel) AbleMovements.Add((line + step, collum));
                     }
                     for (int i = -1; i < 2; i += 2)
@@ -171,7 +120,7 @@ namespace Chess
                         if (IsInBoard(line + step, collum + i) && Board[line + step, collum + i] != null
                             && isBlack != Board[line + step, collum + i]!.Icon.HasFlag(PiececeType.Black))
                         {
-                            BoardUpdate(line + step, collum + i, ConsoleColor.Red, ConsoleColor.DarkRed, toClear);
+                            Board.BoardUpdate(line + step, collum + i, ConsoleColor.Red, ConsoleColor.DarkRed, PrintAbleMoves, toClear);
                             if (_movementsToFeel) AbleMovements.Add((line + step, collum + i));
                         }
                     }
@@ -263,13 +212,13 @@ namespace Chess
                 Piece? piece = Board[line, collum];
                 if (piece == null)
                 {
-                    BoardUpdate(line, collum, ConsoleColor.Yellow, ConsoleColor.DarkYellow, toClear);
+                    Board.BoardUpdate(line, collum, ConsoleColor.Yellow, ConsoleColor.DarkYellow, PrintAbleMoves, toClear);
                     if (_movementsToFeel) AbleMovements.Add((line, collum));
                     return true;
                 }
                 if (isBlack == !piece.Icon.HasFlag(PiececeType.Black))
                 {
-                    BoardUpdate(line, collum, ConsoleColor.Red, ConsoleColor.DarkRed, toClear);
+                    Board.BoardUpdate(line, collum, ConsoleColor.Red, ConsoleColor.DarkRed, PrintAbleMoves, toClear);
                     if (_movementsToFeel) AbleMovements.Add((line, collum));
                 }
             }
@@ -298,13 +247,13 @@ namespace Chess
                     {
                         if (!CanMove()) return;
                             
-                        PrintAbleMoves(CursorPosition.Line, CursorPosition.Collum, true);
-                        PrintAbleMoves(ToMove.Line, ToMove.Collum, true);
+                        PrintAbleMoves(CursorPosition, true);
+                        PrintAbleMoves(ToMove, true);
 
                         Piece piece = Board[ToMove]!;
                         Board[CursorPosition] = piece;
                         Board[ToMove] = null;
-                        BoardUpdate(ToMove.Line, ToMove.Collum);
+                        Board.BoardUpdate(ToMove);
 
                         if (piece is King king && king.MovesCounter == 0)
                         {
@@ -314,20 +263,21 @@ namespace Chess
                         }
                         piece.Move();
 
-                        WriteOnPosition(10, 0, " ".PadRight(20));
+                        bool movedPieceIsBlack = piece.Icon.HasFlag(PiececeType.Black);
+                        PromotePawn(CursorPosition.Line, CursorPosition.Collum, movedPieceIsBlack);
 
+                        WriteOnPosition(10, 0, " ".PadRight(20));
                         _whiteToMove = !_whiteToMove;
-                            
+                        IsCheck();
 
                         ToMove = (-1, -1);
                         AbleMovements.Clear();
                         _isSelected = !_isSelected;
 
                         WriteOnPosition(3, 20, _whiteToMove ? "White turn" : "Black turn");
-                        IsCheck();
                     }
                     else if (Board[CursorPosition] != null 
-                        && Board[CursorPosition]!.Icon.HasFlag(PiececeType.Black) != _whiteToMove)
+                        && (Board[CursorPosition]!.Icon.HasFlag(PiececeType.Black) != _whiteToMove))
                     {
                         if (!MovementsFill(CursorPosition.Line, CursorPosition.Collum)) return;
 
@@ -367,14 +317,10 @@ namespace Chess
                         CursorPosition = (CursorPosition.Line + 1, CursorPosition.Collum);
                     break;
 
-                case ConsoleKey.W:
-                    goto case ConsoleKey.UpArrow;
-                case ConsoleKey.A:
-                    goto case ConsoleKey.LeftArrow;
-                case ConsoleKey.S:
-                    goto case ConsoleKey.DownArrow;
-                case ConsoleKey.D:
-                    goto case ConsoleKey.RightArrow;
+                case ConsoleKey.W: goto case ConsoleKey.UpArrow;
+                case ConsoleKey.A: goto case ConsoleKey.LeftArrow;
+                case ConsoleKey.S: goto case ConsoleKey.DownArrow;
+                case ConsoleKey.D: goto case ConsoleKey.RightArrow;
 
                 case ConsoleKey.H:
                     break;
@@ -382,24 +328,19 @@ namespace Chess
                 case ConsoleKey.Spacebar:
                     goto case ConsoleKey.Enter;
 
-                case ConsoleKey.NumPad0:
-                    goto case ConsoleKey.Enter;
+                case ConsoleKey.NumPad0: goto case ConsoleKey.Enter;
                 case ConsoleKey.NumPad1:
                     break;
-                case ConsoleKey.NumPad2:
-                    goto case ConsoleKey.DownArrow;
+                case ConsoleKey.NumPad2: goto case ConsoleKey.DownArrow;
                 case ConsoleKey.NumPad3:
                     break;
-                case ConsoleKey.NumPad4:
-                    goto case ConsoleKey.LeftArrow;
+                case ConsoleKey.NumPad4: goto case ConsoleKey.LeftArrow;
                 case ConsoleKey.NumPad5:
                     break;
-                case ConsoleKey.NumPad6:
-                    goto case ConsoleKey.RightArrow;
+                case ConsoleKey.NumPad6: goto case ConsoleKey.RightArrow;
                 case ConsoleKey.NumPad7:
                     break;
-                case ConsoleKey.NumPad8:
-                    goto case ConsoleKey.UpArrow;
+                case ConsoleKey.NumPad8: goto case ConsoleKey.UpArrow;
                 case ConsoleKey.NumPad9:
                     break;
 
@@ -411,36 +352,204 @@ namespace Chess
                 int collum = isLong ? 0 : Board.Length - 1;
                 int offset = isLong ? -1 : 1;
                 Board[ToMove.Line, ToMove.Collum + offset] = Board[ToMove.Line, collum];
-                BoardUpdate(ToMove.Line, ToMove.Collum + offset);
+                Board.BoardUpdate(ToMove.Line, ToMove.Collum + offset);
                 
                 Board[ToMove.Line, collum] = null;
-                BoardUpdate(ToMove.Line, collum);
+                Board.BoardUpdate(ToMove.Line, collum);
 
             }
         }
-        private void WriteOnPosition((int Line, int Collum) position, string text) => WriteOnPosition(position.Line, position.Collum, text);
         private void WriteOnPosition(int line, int collum, string text)
         {
             Console.SetCursorPosition(collum, line);
             Console.Write(text);
             Console.ResetColor();
         }
+        private void PromotePawn(int line, int collum, bool isBlack)
+        {
+            var piece = Board[line, collum];
+            if (piece == null) return;
+
+            if (piece is not Pawn) return;
+
+            int promotionLine = isBlack ? Board.Length - 1 : 0;
+            if (line != promotionLine) return;
+
+            WriteOnPosition(12, 20, "Pawn Promotion! Press:");
+            WriteOnPosition(13, 20, "Q - Queen (Ферзь)");
+            WriteOnPosition(14, 20, "R - Rook  (Ладья)");
+            WriteOnPosition(15, 20, "B - Bishop (Слон)");
+            WriteOnPosition(16, 20, "N - Knight (Конь)");
+
+            Piece? newPiece = null;
+            bool validChoice = false;
+
+            while (!validChoice)
+            {
+                ConsoleKey choice = Console.ReadKey(true).Key;
+                switch (choice)
+                {
+                    case ConsoleKey.Q:
+                        newPiece = new Queen(isBlack);
+                        validChoice = true;
+                        break;
+                    case ConsoleKey.R:
+                        newPiece = new Rook(isBlack);
+                        validChoice = true;
+                        break;
+                    case ConsoleKey.B:
+                        newPiece = new Bishop(isBlack);
+                        validChoice = true;
+                        break;
+                    case ConsoleKey.N:
+                        newPiece = new Knite(isBlack);
+                        validChoice = true;
+                        break;
+                }
+            }
+
+            if (newPiece != null)
+            {
+                Board[line, collum] = newPiece;
+                Board.BoardUpdate(line, collum);
+            }
+
+            for (int i = 12; i <= 16; i++)
+            {
+                WriteOnPosition(i, 20, " ".PadRight(30));
+            }
+        }
+
         private bool IsCheck()
         {
             King king = _whiteToMove ? Board.WightKing : Board.BlackKing;
 
-            if (AbleMovements.Contains((king.Position.Line, king.Position.Collum)))
-            {
-                king.IsUnderAttak = true;
-                WriteOnPosition(4, 20, "\x1b[38:2:141:53:100m Check!!!");
-                return true;
-            }
-            else
-            {
-                king.IsUnderAttak = false;
-                WriteOnPosition(6, 20, " ".PadRight(10, ' '));
-                return false;
-            }
+            return IsKingUnderAttack(king);
         }
+
+        private bool IsKingUnderAttack(King king)
+        {
+            var originalAbleMovements = new HashSet<(int Line, int Collum)>(AbleMovements);
+            AbleMovements.Clear();
+
+            _movementsToFeel = true;
+            bool attackerIsBlack = _whiteToMove;
+
+            for (int line = 0; line < Board.Length; line++)
+            {
+                for (int collum = 0; collum < Board.Length; collum++)
+                {
+                    var piece = Board[line, collum];
+                    if (piece != null && piece.Icon.HasFlag(PiececeType.Black) == attackerIsBlack)
+                    {
+                        PrintAbleMoves(line, collum, toClear: true);
+                    }
+                }
+            }
+
+            bool isCheck = AbleMovements.Contains((king.Position.Line, king.Position.Collum));
+
+            _movementsToFeel = false;
+            AbleMovements = originalAbleMovements;
+
+            return isCheck;
+        }
+        private bool IsCheckmate()
+        {
+            King defenderKing = _whiteToMove ? Board.WightKing : Board.BlackKing;
+
+            if (!IsKingUnderAttack(defenderKing)) return false;
+
+            bool defenderIsBlack = !_whiteToMove;
+
+            for (int l = 0; l < Board.Length; l++)
+            {
+                for (int c = 0; c < Board.Length; c++)
+                {
+                    var piece = Board[l, c];
+                    if (piece != null && piece.Icon.HasFlag(PiececeType.Black) == defenderIsBlack)
+                    {
+                        var originalAbleMovements = new HashSet<(int Line, int Collum)>(AbleMovements);
+                        AbleMovements.Clear();
+
+                        _movementsToFeel = true;
+                        PrintAbleMoves(l, c, toClear: true);
+                        var movesToTest = new HashSet<(int Line, int Collum)>(AbleMovements);
+
+                        _movementsToFeel = false;
+                        AbleMovements = originalAbleMovements;
+
+                        foreach (var move in movesToTest)
+                        {
+
+                            Piece? originalTargetPiece = Board[move.Line, move.Collum];
+                            (int Line, int Collum) originalKingPos = defenderKing.Position;
+
+                            Board[move.Line, move.Collum] = piece;
+                            Board[l, c] = null;
+
+                            if (piece is King) defenderKing.Position = move;
+
+                            bool stillCheck = IsKingUnderAttack(defenderKing);
+
+                            Board[l, c] = piece;
+                            Board[move.Line, move.Collum] = originalTargetPiece;
+                            if (piece is King) defenderKing.Position = originalKingPos;
+
+                            if (!stillCheck) return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+        private bool IsStalemate()
+        {
+            King defenderKing = _whiteToMove ? Board.WightKing : Board.BlackKing;
+
+            if (IsKingUnderAttack(defenderKing)) return false;
+
+            bool defenderIsBlack = !_whiteToMove;
+
+            for (int l = 0; l < Board.Length; l++)
+            {
+                for (int c = 0; c < Board.Length; c++)
+                {
+                    var piece = Board[l, c];
+                    if (piece != null && piece.Icon.HasFlag(PiececeType.Black) == defenderIsBlack)
+                    {
+                        var originalAbleMovements = new HashSet<(int Line, int Collum)>(AbleMovements);
+                        AbleMovements.Clear();
+
+                        _movementsToFeel = true;
+                        PrintAbleMoves(l, c, toClear: true);
+                        var movesToTest = new HashSet<(int Line, int Collum)>(AbleMovements);
+
+                        _movementsToFeel = false;
+                        AbleMovements = originalAbleMovements;
+
+                        foreach (var move in movesToTest)
+                        {
+                            Piece? originalTargetPiece = Board[move.Line, move.Collum];
+                            (int Line, int Collum) originalKingPos = defenderKing.Position;
+
+                            Board[move.Line, move.Collum] = piece;
+                            Board[l, c] = null;
+                            if (piece is King) defenderKing.Position = move;
+
+                            bool selfCheck = IsKingUnderAttack(defenderKing);
+
+                            Board[l, c] = piece;
+                            Board[move.Line, move.Collum] = originalTargetPiece;
+                            if (piece is King) defenderKing.Position = originalKingPos;
+
+                            if (!selfCheck) return false;
+                        }
+                    }
+                }
+            }
+            return true;
+        }
+
     }
 }
