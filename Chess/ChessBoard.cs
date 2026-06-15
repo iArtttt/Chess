@@ -4,36 +4,35 @@ using Chess.Pieces;
 internal class ChessBoard
 {
     public static Dictionary<PiececeType, string> Icons;
-    //private List<Piece> Pieces = new List<Piece>();
     internal Piece?[,] Board {  get; private set; }
     internal King BlackKing { get; private set; }
     internal King WightKing { get; private set; }
-    internal Piece? this[int i, int j] 
-    { 
-        get => Board[i, j]; 
-        set 
-        {
-            Board[i, j] = value;
-            value?.SetPosition(i, j);
-        } }
-    internal Piece? this[(int Line, int Collum) position] 
+    internal Piece? this[int line, int collum]
     {
-        get 
-        { 
-            if(position.Line < _length && position.Line > 0 && 
-                position.Collum < _length && position.Collum > 0)
-                return Board[position.Line, position.Collum]; 
+        get
+        {
+            if (line < _length && line >= 0 &&
+                collum < _length && collum >= 0)
+                return Board[line, collum];
             return null;
         }
         set
         {
-            if (position.Line < _length && position.Line > 0 && 
-                position.Collum < _length && position.Collum > 0)
+            if (line < _length && line >= 0 &&
+                collum < _length && collum >= 0)
             {
-                Board[position.Line, position.Collum] = value;
-                value?.SetPosition(position.Line, position.Collum);
+                if (value != null && value.Position != (-1, -1))
+                    Board[value.Position.Line, value.Position.Collum] = null;
+
+                Board[line, collum] = value;
+                value?.SetPosition(line, collum);
             }
         }
+    }
+    internal Piece? this[(int Line, int Collum) position] 
+    {
+        get => this[position.Line, position.Collum];
+        set => this[position.Line, position.Collum] = value;
     }
     private readonly int _length;
     public int Length => _length;
@@ -61,12 +60,36 @@ internal class ChessBoard
         Board = new Piece[_length, _length];
         FillBoard();
     }
-    public void Move()
+    
+    internal void BoardUpdate(int line, int collum, Action<int, int, bool>? pieceAction = null) => 
+        BoardUpdate(line, collum, ConsoleColor.White, ConsoleColor.Black, pieceAction, true);
+    internal void BoardUpdate((int Line, int Collum) cursorPosition, Action<int, int, bool>? pieceAction = null) => 
+        BoardUpdate(cursorPosition.Line, cursorPosition.Collum, ConsoleColor.White, ConsoleColor.Black, pieceAction, true);
+    internal void BoardUpdate((int Line, int Collum) cursorPosition, ConsoleColor light, ConsoleColor dark, Action<int, int, bool>? pieceAction = null, bool toClear = false) => 
+        BoardUpdate(cursorPosition.Line, cursorPosition.Collum, light, dark, pieceAction, toClear);
+
+    internal void BoardUpdate(int line, int collum, ConsoleColor light, ConsoleColor dark, Action<int, int, bool>? pieceAction = null, bool toClear = false)
     {
-        //Board[1, 0].Move();
-        Board[3,0] = Board[1, 0];
-        Board[1, 0] = null;
-        //Pieces[0].Move();
+        if (toClear)
+        {
+            light = ConsoleColor.White;
+            dark = ConsoleColor.Black;
+        }
+
+        Console.SetCursorPosition(collum * 2, line);
+
+        Console.BackgroundColor = (line + collum) % 2 == 0 ? light : dark;
+
+        if (Board[line, collum] != null)
+        {
+            Console.Write($"{Board[line, collum]} ");
+            pieceAction?.Invoke(line, collum, toClear);
+        }
+        else
+            Console.Write("  ");
+
+
+        Console.ResetColor();
     }
     private void FillBoard()
     {
@@ -82,14 +105,14 @@ internal class ChessBoard
     }
     private void AddMain(int line, bool isBlack)
     {
-        Board[line, 0] = new Rook(isBlack);
-        Board[line, 1] = new Knite(isBlack);
-        Board[line, 2] = new Bishop(isBlack);
-        Board[line, 3] = new Queen(isBlack);
-        Board[line, 4] = new King(isBlack);
-        Board[line, 5] = new Bishop(isBlack);
-        Board[line, 6] = new Knite(isBlack);
-        Board[line, 7] = new Rook(isBlack);
+        this[line, 0] = new Rook(isBlack);
+        this[line, 1] = new Knite(isBlack);
+        this[line, 2] = new Bishop(isBlack);
+        this[line, 3] = new Queen(isBlack);
+        this[line, 4] = new King(isBlack);
+        this[line, 5] = new Bishop(isBlack);
+        this[line, 6] = new Knite(isBlack);
+        this[line, 7] = new Rook(isBlack);
     }
     private void AddPawns(int line, bool isBlack = false, int count = 8)
     {
